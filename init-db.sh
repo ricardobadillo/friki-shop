@@ -1,0 +1,28 @@
+#!/bin/bash
+set -e
+
+if [ -f .env ]; then
+    export $(grep -v '^#\|^$' .env | xargs)
+fi
+
+POSTGRES_DB="${POSTGRES_DB:-postgres}"
+POSTGRES_USER="${POSTGRES_USER:-postgres}"
+POSTGRES_PASSWORD="${POSTGRES_PASSWORD:-postgres}"
+DB="${DB:-frikishop}"
+USER="${USER:-usuario}"
+PASSWORD="${PASSWORD:-123456}"
+
+echo "POSTGRES_DB: $POSTGRES_DB"
+echo "POSTGRES_USER: $POSTGRES_USER"
+echo "DB: $DB"
+echo "USER: $USER"
+
+psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" <<-EOSQL
+    CREATE DATABASE $DB;
+    CREATE USER $USER WITH PASSWORD '$PASSWORD';
+    ALTER ROLE $USER SET CLIENT_ENCODING TO 'UTF8';
+    ALTER ROLE $USER SET DEFAULT_TRANSACTION_ISOLATION TO 'read committed';
+    ALTER ROLE $USER SET TIMEZONE TO 'UTC';
+    GRANT ALL PRIVILEGES ON DATABASE $DB TO $USER;
+    ALTER DATABASE $DB OWNER TO $USER;
+EOSQL
